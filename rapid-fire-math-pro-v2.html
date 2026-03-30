@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>⚡ Rapid Fire Math Pro</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════════
+   DESIGN SYSTEM — "Deep Space Arcade"
+   Dark-first glassmorphism + electric teal/coral/amber
+   Monospace numerics, bold geometric shapes, smooth spring transitions
+═══════════════════════════════════════════════════════════════════ */
+
+/* ── CSS Custom Properties (Dark Theme Default) ── */
+:root {
+  --bg:          #05050f;
+  --bg-1:        #0a0a1e;
+  --bg-2:        #0f0f2a;
+  --glass:       rgba(255,255,255,0.04);
+  --glass-2:     rgba(255,255,255,0.08);
+  --glass-bd:    rgba(255,255,255,0.10);
+  --text:        #f0f2ff;
+  --text-2:      #8890c0;
+  --text-3:      #4a5080;
+
+  --teal:        #00e5c3;
+  --coral:       #ff4d6d;
+  --amber:       #ffbe00;
+  --violet:      #9b6dff;
+  --sky:         #38cfff;
+
+  --ok:          #00e5c3;
+  --bad:         #ff4d6d;
+  --warn:        #ffbe00;
+
+  --shadow:      rgba(0,0,0,0.6);
+  --r:           20px;
+  --r-sm:        12px;
+  --ease:        cubic-bezier(.4,0,.2,1);
+  --spring:      cubic-bezier(.34,1.56,.64,1);
+}
+
+/* ── Light Theme ── */
+[data-theme="light"] {
+  --bg:          #eef0ff;
+  --bg-1:        #e4e6f8;
+  --bg-2:        #d8dbf5;
+  --glass:       rgba(255,255,255,0.55);
+  --glass-2:     rgba(255,255,255,0.75);
+  --glass-bd:    rgba(100,110,200,0.18);
+  --text:        #0a0a30;
+  --text-2:      #4a5090;
+  --text-3:      #9090b8;
+  --shadow:      rgba(50,60,180,0.12);
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; scroll-behavior: smooth; }
+body {
+  font-family: 'Segoe UI', 'Helvetica Neue', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background .45s var(--ease), color .45s var(--ease);
+}
+
+/* ── Animated gradient background ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%,  rgba(0,229,195,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 50% at 80% 80%,  rgba(155,109,255,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 70% at 50% 50%,  rgba(255,77,109,0.04) 0%, transparent 70%);
+  animation: bgPulse 12s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+[data-theme="light"] body::before { opacity: 0.4; }
+@keyframes bgPulse {
+  0%   { transform: scale(1)   rotate(0deg); }
+  100% { transform: scale(1.1) rotate(3deg); }
+}
+
+/* Particle canvas sits behind everything */
+#particle-canvas {
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none; opacity: .8;
+}
+[data-theme="light"] #particle-canvas { opacity: .2; }
+
+/* ── Theme toggle button ── */
+#btn-theme {
+  position: fixed; top: 14px; right: 14px; z-index: 300;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--glass-2); border: 1px solid var(--glass-bd);
+  font-size: 1.2rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px var(--shadow);
+  transition: transform .25s var(--spring), background .45s;
+}
+#btn-theme:hover { transform: scale(1.15) rotate(22deg); }
+
+/* ── App container ── */
+#app {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   SCREEN SYSTEM
+═══════════════════════════════════════════════════════════════════ */
+.screen { display: none; width: 100%; max-width: 560px; }
+.screen.active {
+  display: block;
+  animation: screenIn .5s var(--spring) both;
+}
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(32px) scale(.95); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   GLASS CARD
+═══════════════════════════════════════════════════════════════════ */
+.card {
+  background: var(--glass);
+  border: 1px solid var(--glass-bd);
+  border-radius: var(--r);
+  padding: 38px 34px 34px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.04),
+    0 24px 72px var(--shadow);
+  position: relative; overflow: hidden;
+  transition: background .45s, box-shadow .45s;
+}
+
+/* Decorative glows inside card */
+.card::before {
+  content: '';
+  position: absolute; width: 300px; height: 300px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,229,195,.07) 0%, transparent 70%);
+  top: -120px; left: -100px; pointer-events: none;
+}
+.card::after {
+  content: '';
+  position: absolute; width: 250px; height: 250px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(155,109,255,.06) 0%, transparent 70%);
+  bottom: -80px; right: -80px; pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   TYPOGRAPHY
+═══════════════════════════════════════════════════════════════════ */
+.hero-bolt {
+  display: block; text-align: center; font-size: 72px; line-height: 1;
+  margin-bottom: 14px;
+  animation: boltSpin 4s ease-in-out infinite;
+  filter: drop-shadow(0 0 20px rgba(255,190,0,.7));
+}
+@keyframes boltSpin {
+  0%, 100% { transform: rotate(-8deg) scale(1); }
+  50%       { transform: rotate(8deg) scale(1.08); }
+}
+
+.hero-title {
+  text-align: center; font-size: clamp(2rem,6.5vw,3rem);
+  font-weight: 900; letter-spacing: -1.5px; line-height: 1.1;
+  background: linear-gradient(135deg, var(--teal) 0%, var(--amber) 50%, var(--coral) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 2px 12px rgba(0,229,195,.3));
+}
+.hero-tagline {
+  text-align: center; font-size: .83rem;
+  color: var(--text-2); letter-spacing: 2.5px;
+  text-transform: uppercase; margin: 8px 0 28px;
+}
+
+.sec-title {
+  font-size: 1.3rem; font-weight: 900; margin-bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sec-title .accent { color: var(--teal); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   PILL CHIPS
+═══════════════════════════════════════════════════════════════════ */
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 28px; }
+.chip {
+  padding: 5px 14px; border-radius: 100px;
+  font-size: .76rem; font-weight: 700; letter-spacing: .4px;
+  border: 1px solid transparent;
+}
+.chip-t { background: rgba(0,229,195,.1);   color: var(--teal);   border-color: rgba(0,229,195,.3); }
+.chip-a { background: rgba(255,190,0,.1);   color: var(--amber);  border-color: rgba(255,190,0,.3); }
+.chip-c { background: rgba(255,77,109,.1);  color: var(--coral);  border-color: rgba(255,77,109,.3); }
+.chip-v { background: rgba(155,109,255,.1); color: var(--violet); border-color: rgba(155,109,255,.3); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 15px 24px; border: none; border-radius: var(--r-sm);
+  font-family: inherit; font-size: .97rem; font-weight: 800;
+  letter-spacing: .4px; cursor: pointer;
+  transition: transform .18s var(--spring), box-shadow .2s var(--ease), filter .2s;
+  position: relative; overflow: hidden;
+}
+.btn::after {
+  content: ''; position: absolute; inset: 0;
+  background: rgba(255,255,255,.13); opacity: 0; transition: opacity .2s;
+}
+.btn:hover::after { opacity: 1; }
+.btn:active { transform: scale(.95) !important; }
+
+.btn-teal {
+  background: linear-gradient(135deg, var(--teal), #00b39a);
+  color: #001f1a;
+  box-shadow: 0 0 22px rgba(0,229,195,.35), 0 4px 16px var(--shadow);
+}
+.btn-teal:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 36px rgba(0,229,195,.5), 0 8px 22px var(--shadow);
+}
+
+.btn-coral {
+  background: linear-gradient(135deg, var(--coral), #cc2244);
+  color: #fff;
+  box-shadow: 0 0 22px rgba(255,77,109,.35), 0 4px 16px var(--shadow);
+}
+.btn-coral:hover { transform: translateY(-2px); }
+
+.btn-amber {
+  background: linear-gradient(135deg, var(--amber), #cc8800);
+  color: #1a0f00;
+  box-shadow: 0 0 22px rgba(255,190,0,.35), 0 4px 16px var(--shadow);
+}
+.btn-amber:hover { transform: translateY(-2px); }
+
+.btn-ghost {
+  background: transparent;
+  border: 1.5px solid var(--glass-bd);
+  color: var(--text);
+}
+.btn-ghost:hover { background: var(--glass-2); }
+
+.btn-sm  { width: auto; padding: 10px 18px; font-size: .87rem; border-radius: 10px; }
+.btn-row { display: flex; gap: 10px; }
+.btn-row .btn { flex: 1; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   FORM ELEMENTS
+═══════════════════════════════════════════════════════════════════ */
+.f-label {
+  display: block; font-size: .74rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1.3px;
+  color: var(--text-2); margin-bottom: 8px;
+}
+.f-input {
+  width: 100%;
+  background: var(--glass-2); border: 1.5px solid var(--glass-bd);
+  border-radius: var(--r-sm); padding: 13px 16px;
+  color: var(--text); font-family: inherit; font-size: 1rem;
+  outline: none; margin-bottom: 18px;
+  backdrop-filter: blur(10px);
+  transition: border-color .2s, box-shadow .2s, background .45s;
+}
+.f-input::placeholder { color: var(--text-3); }
+.f-input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(0,229,195,.18);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   AVATAR PICKER
+═══════════════════════════════════════════════════════════════════ */
+.avatar-grid {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  justify-content: center; margin-bottom: 22px;
+}
+.av-option {
+  width: 58px; height: 58px; border-radius: 50%;
+  background: var(--glass-2); border: 2px solid var(--glass-bd);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.7rem; cursor: pointer; user-select: none;
+  transition: transform .2s var(--spring), border-color .2s, box-shadow .2s;
+  backdrop-filter: blur(8px);
+}
+.av-option:hover { transform: scale(1.1); }
+.av-option.selected {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(0,229,195,.3), 0 0 18px rgba(0,229,195,.25);
+  transform: scale(1.14);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODE SELECTOR
+═══════════════════════════════════════════════════════════════════ */
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
+.mode-card {
+  background: var(--glass); border: 2px solid var(--glass-bd);
+  border-radius: var(--r-sm); padding: 22px 14px; text-align: center;
+  cursor: pointer; backdrop-filter: blur(12px);
+  transition: transform .22s var(--spring), border-color .2s, box-shadow .2s, background .45s;
+}
+.mode-card:hover { transform: translateY(-4px); }
+.mode-card.selected {
+  border-color: var(--teal); background: rgba(0,229,195,.06);
+  box-shadow: 0 0 22px rgba(0,229,195,.18);
+}
+.mode-card .mc-icon { font-size: 2.4rem; display: block; margin-bottom: 10px; }
+.mode-card .mc-name { font-size: .95rem; font-weight: 900; color: var(--teal); }
+.mode-card .mc-desc { font-size: .7rem; color: var(--text-2); margin-top: 5px; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   DIFFICULTY TILES
+═══════════════════════════════════════════════════════════════════ */
+.diff-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 22px; }
+.diff-tile {
+  background: var(--glass); border: 2px solid var(--glass-bd);
+  border-radius: var(--r-sm); padding: 16px 8px 14px;
+  text-align: center; cursor: pointer; user-select: none;
+  backdrop-filter: blur(10px);
+  transition: transform .22s var(--spring), border-color .2s, box-shadow .2s, background .45s;
+}
+.diff-tile:hover { transform: translateY(-3px); }
+
+.diff-tile.sel-easy   { border-color: var(--ok);    background: rgba(0,229,195,.06); box-shadow: 0 0 18px rgba(0,229,195,.2); }
+.diff-tile.sel-medium { border-color: var(--amber);  background: rgba(255,190,0,.06); box-shadow: 0 0 18px rgba(255,190,0,.2); }
+.diff-tile.sel-hard   { border-color: var(--coral);  background: rgba(255,77,109,.06); box-shadow: 0 0 18px rgba(255,77,109,.2); }
+
+.diff-tile .d-icon { font-size: 1.9rem; display: block; margin-bottom: 7px; }
+.diff-tile .d-name { font-size: .88rem; font-weight: 900; display: block; }
+.diff-tile .d-ops  { font-size: .66rem; color: var(--text-2); margin-top: 4px; }
+.diff-tile[data-d="easy"]   .d-name { color: var(--ok); }
+.diff-tile[data-d="medium"] .d-name { color: var(--amber); }
+.diff-tile[data-d="hard"]   .d-name { color: var(--coral); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   RULES LIST
+═══════════════════════════════════════════════════════════════════ */
+.rules-list { list-style: none; margin: 14px 0 22px; display: flex; flex-direction: column; gap: 9px; }
+.rules-list li {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--glass-2); border-radius: 10px;
+  padding: 12px 14px; font-size: .9rem;
+  border: 1px solid var(--glass-bd);
+  transition: background .45s;
+}
+.rules-list li .ri { font-size: 1.2rem; flex-shrink: 0; }
+
+/* Inline tags */
+.tag {
+  display: inline-block; padding: 3px 12px; border-radius: 100px;
+  font-size: .74rem; font-weight: 800; letter-spacing: .4px; margin-right: 6px; margin-bottom: 14px;
+}
+.tag-easy   { background: rgba(0,229,195,.12);   color: var(--ok);     border: 1px solid rgba(0,229,195,.3); }
+.tag-medium { background: rgba(255,190,0,.12);   color: var(--amber);  border: 1px solid rgba(255,190,0,.3); }
+.tag-hard   { background: rgba(255,77,109,.12);  color: var(--coral);  border: 1px solid rgba(255,77,109,.3); }
+.tag-solo   { background: rgba(155,109,255,.12); color: var(--violet); border: 1px solid rgba(155,109,255,.3); }
+.tag-multi  { background: rgba(56,207,255,.12);  color: var(--sky);    border: 1px solid rgba(56,207,255,.3); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   QUIZ SCREEN
+═══════════════════════════════════════════════════════════════════ */
+
+/* Player info bar at top */
+.quiz-player-bar {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--glass-2); border: 1px solid var(--glass-bd);
+  border-radius: 12px; padding: 10px 16px; margin-bottom: 16px;
+  backdrop-filter: blur(10px);
+  transition: background .45s;
+}
+.qp-avatar { font-size: 1.7rem; }
+.qp-name   { font-weight: 800; font-size: .95rem; flex: 1; }
+.qp-score-wrap { text-align: right; }
+.qp-score  { font-size: 1.4rem; font-weight: 900; color: var(--amber); font-family: 'Courier New', monospace; line-height: 1; }
+.qp-slabel { font-size: .62rem; color: var(--text-2); text-transform: uppercase; letter-spacing: .8px; }
+
+/* Question counter + progress dots */
+.quiz-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.q-counter { font-size: .78rem; font-weight: 700; color: var(--text-2); letter-spacing: 1px; text-transform: uppercase; }
+.q-dots { display: flex; gap: 5px; }
+.q-dot { width: 24px; height: 4px; border-radius: 99px; background: var(--glass-2); transition: background .3s; }
+.q-dot.done    { background: var(--ok); }
+.q-dot.active  { background: var(--amber); }
+
+/* Timer section */
+.timer-wrap { margin-bottom: 18px; }
+.timer-track {
+  height: 8px; background: var(--glass-2);
+  border-radius: 99px; overflow: hidden; margin-bottom: 8px;
+}
+.timer-bar {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--teal), var(--amber));
+  transition: width .2s linear, background .4s var(--ease);
+  will-change: width;
+}
+.timer-bar.warn   { background: linear-gradient(90deg, var(--amber), var(--coral)); }
+.timer-bar.danger { background: linear-gradient(90deg, var(--coral), #ff0040); }
+
+.timer-display {
+  display: flex; align-items: baseline; justify-content: center; gap: 6px;
+}
+.timer-number {
+  font-size: 3.5rem; font-weight: 900; line-height: 1;
+  font-family: 'Courier New', monospace; letter-spacing: -3px;
+  color: var(--teal); text-shadow: 0 0 24px currentColor;
+  transition: color .3s;
+}
+.timer-number.warn   { color: var(--amber); }
+.timer-number.danger {
+  color: var(--coral);
+  animation: timerShake .3s ease-in-out infinite;
+}
+.timer-label { font-size: .8rem; color: var(--text-2); text-transform: uppercase; letter-spacing: 1px; }
+@keyframes timerShake {
+  0%,100% { transform: scale(1); }
+  50%      { transform: scale(1.12); }
+}
+
+/* Question display card */
+.question-card {
+  background: var(--glass-2); border: 1px solid var(--glass-bd);
+  border-radius: 16px; padding: 30px 16px; text-align: center;
+  margin-bottom: 20px; min-height: 96px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+  backdrop-filter: blur(10px);
+  transition: background .45s;
+}
+.question-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,229,195,.03), rgba(155,109,255,.03));
+}
+.question-text {
+  font-size: clamp(2.2rem, 8vw, 3.4rem); font-weight: 900; letter-spacing: -2px;
+  font-family: 'Courier New', monospace; color: var(--text);
+  position: relative; z-index: 1;
+}
+
+/* Answer row */
+.answer-row { display: flex; gap: 10px; align-items: stretch; }
+.answer-input {
+  flex: 1; background: var(--glass-2); border: 2px solid var(--glass-bd);
+  border-radius: var(--r-sm); padding: 14px 16px;
+  color: var(--text); font-family: 'Courier New', monospace;
+  font-size: 1.6rem; font-weight: 700; outline: none; text-align: center;
+  backdrop-filter: blur(10px);
+  transition: border-color .2s, box-shadow .2s, background .45s;
+  -moz-appearance: textfield;
+}
+.answer-input::-webkit-inner-spin-button,
+.answer-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.answer-input::placeholder { color: var(--text-3); font-size: 1rem; font-weight: 400; font-family: inherit; }
+.answer-input:focus       { border-color: var(--teal);  box-shadow: 0 0 0 3px rgba(0,229,195,.18); }
+.answer-input.state-ok    { border-color: var(--ok);    box-shadow: 0 0 0 3px rgba(0,229,195,.22); }
+.answer-input.state-bad   { border-color: var(--bad);   box-shadow: 0 0 0 3px rgba(255,77,109,.22); }
+
+.submit-btn {
+  padding: 14px 20px; border: none; border-radius: var(--r-sm);
+  background: var(--teal); color: #001f1a; font-weight: 900; font-size: 1.25rem;
+  cursor: pointer; transition: transform .18s var(--spring), box-shadow .2s;
+  box-shadow: 0 0 18px rgba(0,229,195,.4);
+}
+.submit-btn:hover  { transform: scale(1.08); }
+.submit-btn:active { transform: scale(.93); }
+
+.feedback-line {
+  text-align: center; height: 28px; margin-top: 12px;
+  font-size: .97rem; font-weight: 800; letter-spacing: .2px;
+  transition: opacity .2s;
+}
+.feedback-line.ok  { color: var(--ok); }
+.feedback-line.bad { color: var(--bad); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   RESULT SCREEN
+═══════════════════════════════════════════════════════════════════ */
+.result-hero { text-align: center; margin-bottom: 24px; }
+.result-avatar {
+  display: block; font-size: 80px; line-height: 1; margin-bottom: 12px;
+  animation: avatarDrop .8s .2s var(--spring) both;
+}
+@keyframes avatarDrop {
+  from { transform: scale(0) rotate(-20deg); opacity: 0; }
+  70%  { transform: scale(1.18) rotate(6deg); }
+  to   { transform: scale(1) rotate(0); opacity: 1; }
+}
+.result-playername { font-size: .9rem; color: var(--text-2); margin-bottom: 5px; }
+.result-message    { font-size: 1.5rem; font-weight: 900; color: var(--teal); text-shadow: 0 0 16px rgba(0,229,195,.4); }
+
+/* Circular score ring */
+.ring-wrap { display: flex; justify-content: center; margin-bottom: 24px; }
+.score-ring {
+  width: 140px; height: 140px; border-radius: 50%;
+  background: conic-gradient(var(--teal) 0%, var(--glass-2) 0%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 32px rgba(0,229,195,.22);
+}
+.ring-inner {
+  width: 108px; height: 108px;
+  background: var(--bg-1); border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transition: background .45s;
+}
+.ring-val { font-size: 2.4rem; font-weight: 900; color: var(--teal); font-family: 'Courier New', monospace; line-height: 1; }
+.ring-lbl { font-size: .6rem; color: var(--text-2); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+/* Stats boxes */
+.stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 22px; }
+.stat {
+  background: var(--glass-2); border: 1px solid var(--glass-bd);
+  border-radius: 12px; padding: 12px 8px; text-align: center;
+  backdrop-filter: blur(8px); transition: background .45s;
+}
+.stat-v { font-size: 1.5rem; font-weight: 900; font-family: 'Courier New', monospace; }
+.stat-k { font-size: .65rem; color: var(--text-2); text-transform: uppercase; letter-spacing: .8px; margin-top: 2px; }
+.stat.ok   .stat-v { color: var(--ok); }
+.stat.bad  .stat-v { color: var(--bad); }
+.stat.best .stat-v { color: var(--amber); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   MULTIPLAYER RESULT
+═══════════════════════════════════════════════════════════════════ */
+.mp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.mp-card {
+  background: var(--glass); border: 2px solid var(--glass-bd);
+  border-radius: 14px; padding: 18px 12px; text-align: center;
+  backdrop-filter: blur(10px); transition: border-color .3s, box-shadow .3s, background .45s;
+}
+.mp-card.winner {
+  border-color: var(--teal); background: rgba(0,229,195,.07);
+  box-shadow: 0 0 24px rgba(0,229,195,.22);
+}
+.mp-av    { font-size: 2.6rem; display: block; margin-bottom: 6px; }
+.mp-name  { font-weight: 800; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-pts   { font-size: 2.1rem; font-weight: 900; color: var(--amber); font-family: 'Courier New', monospace; line-height: 1.1; }
+.mp-lbl   { font-size: .64rem; color: var(--text-2); text-transform: uppercase; letter-spacing: .8px; }
+
+.winner-box {
+  background: linear-gradient(135deg, rgba(0,229,195,.1), rgba(255,190,0,.08));
+  border: 1.5px solid rgba(0,229,195,.3); border-radius: 14px;
+  padding: 18px; text-align: center; margin-bottom: 20px;
+}
+.wb-label { font-size: .78rem; color: var(--text-2); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; }
+.wb-av    { font-size: 56px; display: block; margin-bottom: 6px; }
+.wb-name  { font-size: 1.75rem; font-weight: 900; color: var(--teal); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   LEADERBOARD
+═══════════════════════════════════════════════════════════════════ */
+.lb-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+}
+.lb-title { font-size: .97rem; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+.lb-best  {
+  background: rgba(255,190,0,.1); border: 1px solid rgba(255,190,0,.3);
+  border-radius: 100px; padding: 3px 12px; font-size: .74rem; font-weight: 800; color: var(--amber);
+}
+
+.lb-table { width: 100%; border-collapse: separate; border-spacing: 0 5px; font-size: .87rem; }
+.lb-table thead th {
+  text-align: left; color: var(--text-2); font-size: .7rem; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase; padding: 0 10px 6px;
+}
+.lb-table thead th:last-child { text-align: right; }
+.lb-table tbody tr { background: var(--glass-2); }
+.lb-table tbody tr.active-row { background: rgba(0,229,195,.07); outline: 1px solid rgba(0,229,195,.2); }
+.lb-table tbody td { padding: 11px 10px; vertical-align: middle; transition: background .45s; }
+.lb-table tbody td:first-child { border-radius: 8px 0 0 8px; padding-left: 14px; }
+.lb-table tbody td:last-child  { border-radius: 0 8px 8px 0; padding-right: 14px; text-align: right; }
+
+.lb-rank       { font-weight: 900; font-size: .82rem; color: var(--text-2); }
+.lb-rank.gold  { color: #ffd700; }
+.lb-rank.sil   { color: #c0c0c0; }
+.lb-rank.bron  { color: #cd7f32; }
+.lb-avatar     { font-size: 1.1rem; }
+.lb-name       { font-weight: 700; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-diff-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 100px;
+  font-size: .67rem; font-weight: 800;
+}
+.lb-diff-badge.easy   { background: rgba(0,229,195,.12);  color: var(--ok); }
+.lb-diff-badge.medium { background: rgba(255,190,0,.12);  color: var(--amber); }
+.lb-diff-badge.hard   { background: rgba(255,77,109,.12); color: var(--coral); }
+.lb-score { font-weight: 900; color: var(--sky); font-family: 'Courier New', monospace; }
+.lb-empty { text-align: center; color: var(--text-2); padding: 20px; font-size: .87rem; font-style: italic; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════════════════════════ */
+.divider { height: 1px; background: var(--glass-bd); margin: 22px 0; }
+
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  20%     { transform: translateX(-9px); }
+  40%     { transform: translateX(9px); }
+  60%     { transform: translateX(-6px); }
+  80%     { transform: translateX(6px); }
+}
+.shake { animation: shake .4s ease; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   CONFETTI
+═══════════════════════════════════════════════════════════════════ */
+#confetti-layer {
+  position: fixed; inset: 0; pointer-events: none;
+  z-index: 999; overflow: hidden;
+}
+.conf-piece {
+  position: absolute;
+  animation: confFall linear forwards;
+  border-radius: 2px;
+}
+@keyframes confFall {
+  0%   { transform: translateY(-10px) rotate(0deg) scaleX(1); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(740deg) scaleX(-1); opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════════════════ */
+@media (max-width: 430px) {
+  .card { padding: 26px 18px 22px; }
+  .diff-grid {
+    grid-template-columns: 1fr;
+  }
+  .diff-tile {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; text-align: left;
+  }
+  .diff-tile .d-icon { font-size: 1.5rem; margin-bottom: 0; }
+  .mode-grid { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .mp-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body data-theme="dark">
+
+<!-- === Particle canvas background === -->
+<canvas id="particle-canvas"></canvas>
+<!-- === Confetti layer === -->
+<div id="confetti-layer"></div>
+<!-- === Theme toggle === -->
+<button id="btn-theme" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+
+<div id="app">
+
+  <!-- ╔══════════════════════════════════════════════╗
+       ║            SCREEN: WELCOME                  ║
+       ╚══════════════════════════════════════════════╝ -->
+  <div id="sc-welcome" class="screen active">
+    <div class="card">
+      <span class="hero-bolt">⚡</span>
+      <div class="hero-title">Rapid Fire Math</div>
+      <div class="hero-tagline">Think fast. Score big.</div>
+      <div class="chip-row">
+        <span class="chip chip-t">5 Questions</span>
+        <span class="chip chip-a">30 Sec Each</span>
+        <span class="chip chip-c">50 Pts Max</span>
+        <span class="chip chip-v">Multiplayer</span>
+      </div>
+      <button class="btn btn-teal" onclick="navTo('sc-p1-setup')">🚀 &nbsp;Start Game</button>
+    </div>
+  </div>
+
+  <!-- ╔══════════════════════════════════════════════╗
+       ║         SCREEN: PLAYER 1 SETUP              ║
+       ╚══════════════════════════════════════════════╝ -->
+  <div id="sc-p1-setup" class="screen">
+    <div class="card">
+      <div class="sec-title"><span>👤</span><span class="accent">Player 1 Setup</span></div>
+      <label class="f-label" for="p1-name-input">Your Name</label>
+      <input class="f-input" id="p1-name-input" type="text" placeholder="Enter your name…" maxlength="20" autocomplete="off" spellcheck="false">
+      <label class="f-label">Choose Your Avatar</label>
+      <div class="avatar-grid" id="av-grid-p1"></div>
+      <button class="btn btn-teal" onclick="saveP1()">Continue →</button>
+    </div>
+  </div>
+
+  <!-- ╔══════════════════════════════════════════════╗
+       ║            SCREEN: GAME MODE                ║
+       ╚══════════════════════════════════════════════╝ -->
+  <div id="sc-mode" class="screen">
+    <div class="card">
+      <div class="sec-title"><span>🎮</span><span class="accent">Choose Mode</span></div>
+      <div class="mode-grid">
+        <div class="mode-card selected" data-mode="single" onclick="pickMode('single')">
+          <span class="mc-icon">🧠</span>
+          <span class="mc-name">Solo Play</span>
+          <div class="mc-desc">Just you vs. the clock</div>
+        </div>
+        <div class="mode-card" data-mode="multi" onclick="pickMode('multi')">
+          <span class="mc-icon">⚔️</span>
+          <span class="mc-name">2 Players</span>
+          <div class="mc-desc">Turn-based battle</div>
+        </div>
+      </div>
+      <button class="btn btn-teal" onclick="handleModeNext()">Continue →</button>
+    </div>
+  </div>
+
+  <!-- ╔══════════════════════════════════════════════╗
+       ║         SCREEN: PLAYER 2 SETUP              ║
+       ╚══════════════════════════════════════════════╝ -->
+  <div id="sc-p2-setup" class="screen">
+    <div class="card">
+      <div class="sec-title"><span>👤</span><span class="accent">Player 2 Setup</span></div>
+      <label class="f-label" for="p2-name-input">Your Name</label>
+      <input class="f-input" id="p2-name-input" type="text" placeholder="Enter your name…" maxlength="20" autocomplete="off" spellcheck="false">
+      <label class="f-label">Choose Your Avatar</label>
+      <div class="avatar-grid" id="av-grid-p2"></div>
+      <button class="btn btn-coral" onclick="saveP2()">Continue →</button>
+    </div>
+  </div>
+
+  <!-- ╔══════════════════════════════════════════════╗
+       ║          SCREEN: DIFFICULTY                  ║
+       ╚══════════════════════════════════════════════╝ -->
+  <div id="sc-diff" class="screen">
+    <div class="card">
+      <div class="sec-title"><span>🎯</span><span class="accent">Difficulty</span></div>
+      <div class="diff-grid">
+        <div class="diff-tile" data-d="easy" onclick="pickDiff('easy')">
+          <span class="d-icon">🟢</span>
+          <span class="d-name">Easy</span>
+          <div class="d-ops">Addition only</div>
+        </div>
+        <div class="diff-tile" data-d="medium" onclick="pickDiff('medium')">
+          <span class="d-icon">🟡</span>
+          <span class="d-name">Medium</span>
+          <div class="d-ops">＋ and −</div>
+        </div>
+        <div class="diff-tile" data-d="hard" onclick="pickDiff('hard')">
+          <span class="d-icon">🔴</span>
+          <span class="d-name">Hard</span>
+          <div class="d-ops">＋ − ×</div>
+        </div>
+      </div>
+      <button class="btn btn-teal" id="btn-diff-next" onclick="handleDiffNext()" style="opacity:.45;pointer-events:none">Next →</button>
+    </div>
+  </div>
+
+  <!-- ╔══════════════════════════════════════════════╗
+       ║             SCREEN: RULES                   ║
+       ╚══════════════════════════════════════════════╝ -->
+  <div id="sc-rules" class="screen">
+    <div class="card">
+      <div class="sec-title"><span>📋</span><span class="accent">Rules</span></div>
+      <span class="tag" id="rules-diff-tag">Easy</span>
+      <span class="tag" id="rules-mode-tag">Solo</span>
+      <ul class="rules-list">
+        <li><span class="ri">❓</span>5 math questions per round</li>
+        <li><span class="ri">⏱️</span>30 seconds to answer each question</li>
+        <li><span class="ri">✅</span>+10 points for every correct answer</li>
+        <li><span class="ri">❌</span>0 points for wrong or timed-out answers</li>
+        <li><span class="ri">🏆</span>Maximum possible score is 50 points</li>
+      </ul>
+      <button class="btn btn-teal" onclick="startGame()">🔥 &nbsp;Start Round!</button>
+    </div>
+  </div>
+
+  <!-- ╔══════════════════════════════════════════════╗
+       ║              SCREEN: QUIZ                   ║
+       ╚══════════════════════════════════════════════╝ -->
+  <div id="sc-quiz" class="screen">
+    <div class="card">
+      <!-- Player info bar -->
+      <div class="quiz-player-bar">
+        <div class="qp-avatar" id="qp-avatar">🧑</div>
+        <div class="qp-name" id="qp-name">Player</div>
+        <div class="qp-score-wrap">
+          <div class="qp-score" id="qp-score">0</div>
+          <div class="qp-slabel">pts</div>
+        </div>
+      </div>
+      <!-- Meta: counter + dots -->
+      <div class="quiz-meta">
+        <div class="q-counter" id="q-counter">Q 1 / 5</div>
+        <div class="q-dots" id="q-dots"></div>
+      </div>
+      <!-- Timer -->
+      <div class="timer-wrap">
+        <div class="timer-track">
+          <div class="timer-bar" id="timer-bar"></div>
+        </div>
+        <div class="timer-display">
+          <div class="timer-number" id="timer-number">30</div>
+          <div class="timer-label">sec</div>
+        </div>
+      </div>
+      <!-- Question -->
+      <div class="question-card">
+        <div class="question-text" id="question-text">?</div>
+      </div>
+      <!-- Answer -->
+      <div class="answer-row">
+        <input class="answer-input" id="answer-input" type="number" placeholder="Your answer" autocomplete="off">
+        <button class="submit-btn" onclick="handleSubmit()" title="Submit">✔</button>
+      </div>
+      <div class="feedback-line" id="feedback-line"></div>
+    </div>
+  </div>
+
+  <!-- ╔══════════════════════════════════════════════╗
+       ║       SCREEN: SINGLE PLAYER RESULT          ║
+       ╚══════════════════════════════════════════════╝ -->
+  <div id="sc-result-sp" class="screen">
+    <div class="card">
+      <!-- Hero -->
+      <div class="result-hero">
+        <span class="result-avatar" id="res-avatar-sp">🧑</span>
+        <div class="result-playername" id="res-name-sp">Player</div>
+        <div class="result-message" id="res-msg-sp">Math Champion! 🏆</div>
+      </div>
+      <!-- Ring -->
+      <div class="ring-wrap">
+        <div class="score-ring" id="ring-sp">
+          <div class="ring-inner">
+            <div class="ring-val" id="ring-val-sp">0</div>
+            <div class="ring-lbl">Score</div>
+          </div>
+        </div>
+      </div>
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat ok">  <div class="stat-v" id="res-correct-sp">0</div><div class="stat-k">Correct</div></div>
+        <div class="stat bad"> <div class="stat-v" id="res-missed-sp">0</div> <div class="stat-k">Missed</div></div>
+        <div class="stat best"><div class="stat-v" id="res-best-sp">—</div>  <div class="stat-k">Best Ever</div></div>
+      </div>
+      <div class="divider"></div>
+      <!-- Leaderboard -->
+      <div class="lb-header">
+        <div class="lb-title">🏅 Leaderboard</div>
+        <div class="lb-best" id="lb-best-sp">Best: —</div>
+      </div>
+      <table class="lb-table">
+        <thead><tr><th>#</th><th></th><th>Player</th><th>Diff</th><th>Score</th></tr></thead>
+        <tbody id="lb-body-sp"></tbody>
+      </table>
+      <div class="divider"></div>
+      <div class="btn-row" style="margin-bottom:10px">
+        <button class="btn btn-ghost btn-sm" onclick="navTo('sc-diff')">🔁 Play Again</button>
+        <button class="btn btn-teal btn-sm" onclick="navTo('sc-welcome')">🆕 New Game</button>
+      </div>
+      <button class="btn btn-ghost" style="font-size:.84rem;margin-top:4px" onclick="downloadReport('sp')">
+        📥 Download Score Report
+      </button>
+    </div>
+  </div>
+
+  <!-- ╔══════════════════════════════════════════════╗
+       ║       SCREEN: MULTIPLAYER RESULT            ║
+       ╚══════════════════════════════════════════════╝ -->
+  <div id="sc-result-mp" class="screen">
+    <div class="card">
+      <div class="sec-title" style="justify-content:center;margin-bottom:20px">
+        <span>⚔️</span><span class="accent">Battle Results</span>
+      </div>
+      <!-- Winner crown -->
+      <div class="winner-box">
+        <div class="wb-label">🏆 Winner</div>
+        <span class="wb-av" id="wb-av">🧑</span>
+        <div class="wb-name" id="wb-name">—</div>
+      </div>
+      <!-- Both players -->
+      <div class="mp-grid">
+        <div class="mp-card" id="mp-card-1">
+          <span class="mp-av" id="mp-av-1">🧑</span>
+          <div class="mp-name" id="mp-name-1">P1</div>
+          <div class="mp-pts" id="mp-pts-1">0</div>
+          <div class="mp-lbl">points</div>
+        </div>
+        <div class="mp-card" id="mp-card-2">
+          <span class="mp-av" id="mp-av-2">👩</span>
+          <div class="mp-name" id="mp-name-2">P2</div>
+          <div class="mp-pts" id="mp-pts-2">0</div>
+          <div class="mp-lbl">points</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <!-- Leaderboard -->
+      <div class="lb-header">
+        <div class="lb-title">🏅 Leaderboard</div>
+        <div class="lb-best" id="lb-best-mp">Best: —</div>
+      </div>
+      <table class="lb-table">
+        <thead><tr><th>#</th><th></th><th>Player</th><th>Diff</th><th>Score</th></tr></thead>
+        <tbody id="lb-body-mp"></tbody>
+      </table>
+      <div class="divider"></div>
+      <div class="btn-row" style="margin-bottom:10px">
+        <button class="btn btn-ghost btn-sm" onclick="navTo('sc-diff')">🔁 Play Again</button>
+        <button class="btn btn-teal btn-sm" onclick="navTo('sc-welcome')">🆕 New Game</button>
+      </div>
+      <button class="btn btn-ghost" style="font-size:.84rem;margin-top:4px" onclick="downloadReport('mp')">
+        📥 Download Score Report
+      </button>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 1 — PARTICLE CANVAS BACKGROUND
+   Floating math symbols drift gently across the screen
+═══════════════════════════════════════════════════════════════════ */
+(function initParticles() {
+  const canvas  = document.getElementById('particle-canvas');
+  const ctx     = canvas.getContext('2d');
+  const SYMBOLS = ['+', '−', '×', '÷', '=', '?', '√', '%', '∑', 'π', '²', '∞', '≈'];
+  const COLORS  = ['#00e5c3', '#ff4d6d', '#ffbe00', '#9b6dff', '#38cfff', '#ffffff'];
+  let particles = [];
+
+  /** Initialise / re-initialise on resize */
+  function setup() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    particles = Array.from({ length: 40 }, () => ({
+      x:     Math.random() * canvas.width,
+      y:     Math.random() * canvas.height,
+      vx:    (Math.random() - 0.5) * 0.5,
+      vy:    (Math.random() - 0.5) * 0.5,
+      size:  13 + Math.random() * 18,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      sym:   SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)],
+      alpha: 0.05 + Math.random() * 0.09,
+    }));
+  }
+
+  /** Animate each frame */
+  function frame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle   = p.color;
+      ctx.font        = `900 ${p.size}px 'Courier New', monospace`;
+      ctx.fillText(p.sym, p.x, p.y);
+      ctx.restore();
+      // Move
+      p.x += p.vx;
+      p.y += p.vy;
+      // Wrap around edges
+      if (p.x < -40)                p.x = canvas.width  + 40;
+      if (p.x > canvas.width  + 40) p.x = -40;
+      if (p.y < -40)                p.y = canvas.height + 40;
+      if (p.y > canvas.height + 40) p.y = -40;
+    });
+    requestAnimationFrame(frame);
+  }
+
+  setup();
+  frame();
+  window.addEventListener('resize', setup);
+})();
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 2 — THEME TOGGLE
+═══════════════════════════════════════════════════════════════════ */
+function toggleTheme() {
+  const body  = document.body;
+  const isDark = body.getAttribute('data-theme') === 'dark';
+  body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('btn-theme').textContent = isDark ? '☀️' : '🌙';
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 3 — AUDIO ENGINE
+   Uses Web Audio API — no external files required
+═══════════════════════════════════════════════════════════════════ */
+let _audioCtx = null;
+
+/** Lazily creates AudioContext on first user gesture */
+function getAudioCtx() {
+  if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return _audioCtx;
+}
+
+/**
+ * Plays a simple synthesised tone
+ * @param {number}  freq   - frequency in Hz
+ * @param {string}  type   - OscillatorType ('sine' | 'square' | 'sawtooth' | 'triangle')
+ * @param {number}  dur    - duration in seconds
+ * @param {number}  vol    - volume 0–1
+ */
+function playTone(freq, type, dur, vol = 0.2) {
+  try {
+    const ctx  = getAudioCtx();
+    const osc  = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + dur);
+  } catch (e) { /* silently ignore audio errors */ }
+}
+
+/** Sound effect library */
+const SFX = {
+  correct() {
+    playTone(440, 'sine', 0.07, 0.22);
+    setTimeout(() => playTone(554, 'sine', 0.07, 0.18), 70);
+    setTimeout(() => playTone(659, 'sine', 0.14, 0.16), 140);
+  },
+  wrong() {
+    playTone(260, 'sawtooth', 0.12, 0.22);
+    setTimeout(() => playTone(195, 'sawtooth', 0.18, 0.16), 110);
+  },
+  tick() {
+    // Timer warning tick
+    playTone(800, 'square', 0.055, 0.12);
+  },
+  finish() {
+    // Victory fanfare
+    [392, 440, 494, 523, 587, 659, 784, 880].forEach((f, i) =>
+      setTimeout(() => playTone(f, 'sine', 0.2, 0.14), i * 65)
+    );
+  }
+};
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 4 — AVATAR SYSTEM
+═══════════════════════════════════════════════════════════════════ */
+const AVATARS = ['🧑', '👩', '🧙', '🦸', '🧛', '🧜', '🥷', '👨‍🚀', '👩‍💻', '🤖'];
+
+/**
+ * Renders an avatar picker grid
+ * @param {string} containerId - ID of container element
+ * @param {string} stateKey    - Key in G to store chosen avatar ('p1av' or 'p2av')
+ */
+function buildAvatarGrid(containerId, stateKey) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  if (!G[stateKey]) G[stateKey] = AVATARS[0];
+
+  AVATARS.forEach(av => {
+    const el = document.createElement('button');
+    el.className  = 'av-option' + (G[stateKey] === av ? ' selected' : '');
+    el.textContent = av;
+    el.onclick = () => {
+      G[stateKey] = av;
+      container.querySelectorAll('.av-option').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+    };
+    container.appendChild(el);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 5 — GAME STATE
+   Single source of truth for the entire game
+═══════════════════════════════════════════════════════════════════ */
+const G = {
+  // Players
+  p1: { name: '', avatar: '🧑', score: 0, correct: 0, missed: 0 },
+  p2: { name: '', avatar: '👩', score: 0, correct: 0, missed: 0 },
+  p1av: '🧑',  // temp avatar selection for P1
+  p2av: '👩',  // temp avatar selection for P2
+
+  // Config
+  mode:       'single',   // 'single' | 'multi'
+  difficulty: '',
+
+  // Quiz runtime
+  questions:     [],
+  questionIdx:   0,
+  activePIdx:    1,        // which player is currently answering (1 or 2)
+  answered:      false,
+  timerInterval: null,
+  timerElapsed:  0,        // in 100ms ticks
+  mpRound:       1,        // 1 = P1's turn, 2 = P2's turn
+};
+
+const TOTAL_Q      = 5;
+const TIMER_SECS   = 30;  // 30 seconds per question
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 6 — NAVIGATION
+═══════════════════════════════════════════════════════════════════ */
+/**
+ * Transitions to a new screen by ID
+ * @param {string} id - target screen ID
+ */
+function navTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(id);
+  target.classList.remove('active');
+  void target.offsetWidth; // force reflow to re-trigger CSS animation
+  target.classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 7 — SETUP SCREENS
+═══════════════════════════════════════════════════════════════════ */
+/** Called on page load — populates avatar grids */
+function initSetupScreens() {
+  buildAvatarGrid('av-grid-p1', 'p1av');
+  buildAvatarGrid('av-grid-p2', 'p2av');
+}
+
+/** Save Player 1 and proceed */
+function saveP1() {
+  const nameEl = document.getElementById('p1-name-input');
+  const name   = nameEl.value.trim();
+  if (!name) { triggerShake('p1-name-input'); return; }
+  G.p1.name   = name;
+  G.p1.avatar = G.p1av;
+  navTo('sc-mode');
+}
+
+/** Save Player 2 and proceed */
+function saveP2() {
+  const nameEl = document.getElementById('p2-name-input');
+  const name   = nameEl.value.trim();
+  if (!name) { triggerShake('p2-name-input'); return; }
+  G.p2.name   = name;
+  G.p2.avatar = G.p2av;
+  navTo('sc-diff');
+}
+
+// Enter key support for name inputs
+document.getElementById('p1-name-input').addEventListener('keydown', e => { if (e.key === 'Enter') saveP1(); });
+document.getElementById('p2-name-input').addEventListener('keydown', e => { if (e.key === 'Enter') saveP2(); });
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 8 — GAME MODE
+═══════════════════════════════════════════════════════════════════ */
+/** Visual mode selection */
+function pickMode(mode) {
+  G.mode = mode;
+  document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+  document.querySelector(`.mode-card[data-mode="${mode}"]`).classList.add('selected');
+}
+
+/** Decide next screen after mode selection */
+function handleModeNext() {
+  if (G.mode === 'multi') navTo('sc-p2-setup');
+  else navTo('sc-diff');
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 9 — DIFFICULTY
+═══════════════════════════════════════════════════════════════════ */
+/** Visual difficulty selection */
+function pickDiff(diff) {
+  G.difficulty = diff;
+  document.querySelectorAll('.diff-tile').forEach(t => {
+    t.className = 'diff-tile'; // reset
+  });
+  const tile = document.querySelector(`.diff-tile[data-d="${diff}"]`);
+  tile.classList.add(`sel-${diff}`);
+
+  const btn = document.getElementById('btn-diff-next');
+  btn.style.opacity       = '1';
+  btn.style.pointerEvents = 'auto';
+}
+
+/** Update rules screen badges and navigate */
+function handleDiffNext() {
+  if (!G.difficulty) return;
+
+  const diffMap = { easy: 'Easy (＋)', medium: 'Medium (＋ −)', hard: 'Hard (＋ − ×)' };
+  const dtag    = document.getElementById('rules-diff-tag');
+  dtag.textContent = diffMap[G.difficulty];
+  dtag.className   = `tag tag-${G.difficulty}`;
+
+  const mtag = document.getElementById('rules-mode-tag');
+  mtag.textContent = G.mode === 'multi' ? '2 Players' : 'Solo';
+  mtag.className   = `tag tag-${G.mode === 'multi' ? 'multi' : 'solo'}`;
+
+  navTo('sc-rules');
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 10 — QUESTION GENERATOR
+═══════════════════════════════════════════════════════════════════ */
+/** Random integer between min and max inclusive */
+function randInt(min, max) {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+/**
+ * Generates one math question object based on difficulty
+ * @param {string} difficulty - 'easy' | 'medium' | 'hard'
+ * @returns {{ display: string, answer: number }}
+ */
+function genQuestion(difficulty) {
+  const opPool = {
+    easy:   ['+'],
+    medium: ['+', '-'],
+    hard:   ['+', '-', '*']
+  };
+  const ops = opPool[difficulty];
+  const op  = ops[Math.floor(Math.random() * ops.length)];
+
+  let a, b, answer, display;
+
+  switch (op) {
+    case '+':
+      a = randInt(1, 80); b = randInt(1, 80);
+      answer  = a + b;
+      display = `${a} ＋ ${b}`;
+      break;
+    case '-':
+      a = randInt(10, 80); b = randInt(1, a);
+      answer  = a - b;
+      display = `${a} − ${b}`;
+      break;
+    case '*':
+      a = randInt(2, 12); b = randInt(2, 12);
+      answer  = a * b;
+      display = `${a} × ${b}`;
+      break;
+  }
+
+  return { display, answer };
+}
+
+/** Build a fresh set of 5 questions */
+function buildQuestionSet() {
+  G.questions = Array.from({ length: TOTAL_Q }, () => genQuestion(G.difficulty));
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 11 — QUIZ ENGINE
+═══════════════════════════════════════════════════════════════════ */
+
+/** Entry point — called from Rules screen */
+function startGame() {
+  // Reset all scores
+  G.p1.score = 0; G.p1.correct = 0; G.p1.missed = 0;
+  G.p2.score = 0; G.p2.correct = 0; G.p2.missed = 0;
+  G.mpRound  = 1;
+  beginRound(1);
+}
+
+/**
+ * Starts a quiz round for the given player
+ * @param {number} playerNum - 1 or 2
+ */
+function beginRound(playerNum) {
+  G.activePIdx    = playerNum;
+  G.questionIdx   = 0;
+  buildQuestionSet();
+  navTo('sc-quiz');
+  initQuizUI();
+  loadQuestion();
+}
+
+/** Sets up the quiz screen UI at the start of a round */
+function initQuizUI() {
+  // Build progress dots
+  const dotsEl = document.getElementById('q-dots');
+  dotsEl.innerHTML = '';
+  for (let i = 0; i < TOTAL_Q; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'q-dot' + (i === 0 ? ' active' : '');
+    dot.id = `dot-${i}`;
+    dotsEl.appendChild(dot);
+  }
+
+  // Update player info bar
+  const p = activePlayer();
+  document.getElementById('qp-avatar').textContent = p.avatar;
+  document.getElementById('qp-name').textContent   = p.name;
+  document.getElementById('qp-score').textContent  = p.score;
+}
+
+/** Returns the currently active player object */
+function activePlayer() {
+  return G.activePIdx === 1 ? G.p1 : G.p2;
+}
+
+/** Updates progress dots based on current question index */
+function refreshDots(idx) {
+  for (let i = 0; i < TOTAL_Q; i++) {
+    const dot = document.getElementById(`dot-${i}`);
+    if (!dot) continue;
+    if      (i < idx)  dot.className = 'q-dot done';
+    else if (i === idx) dot.className = 'q-dot active';
+    else               dot.className = 'q-dot';
+  }
+}
+
+/** Loads the current question into the UI and starts the timer */
+function loadQuestion() {
+  // Clear any existing timer
+  clearInterval(G.timerInterval);
+  G.answered    = false;
+  G.timerElapsed = 0;
+
+  const q = G.questions[G.questionIdx];
+  const p = activePlayer();
+
+  // UI updates
+  document.getElementById('q-counter').textContent    = `Q ${G.questionIdx + 1} / ${TOTAL_Q}`;
+  document.getElementById('question-text').textContent = `${q.display} = ?`;
+  document.getElementById('qp-score').textContent      = p.score;
+  refreshDots(G.questionIdx);
+
+  // Reset feedback and input
+  const fb  = document.getElementById('feedback-line');
+  const inp = document.getElementById('answer-input');
+  fb.textContent  = '';
+  fb.className    = 'feedback-line';
+  inp.value       = '';
+  inp.className   = 'answer-input';
+  inp.disabled    = false;
+  inp.focus();
+
+  // Reset timer bar
+  const bar = document.getElementById('timer-bar');
+  const num = document.getElementById('timer-number');
+  bar.style.width = '100%';
+  bar.className   = 'timer-bar';
+  num.textContent = TIMER_SECS;
+  num.className   = 'timer-number';
+
+  // Countdown — ticks every 100ms for smooth animation
+  G.timerInterval = setInterval(() => {
+    G.timerElapsed++;
+    const remaining = TIMER_SECS - G.timerElapsed / 10;
+    const pct       = Math.max(0, (remaining / TIMER_SECS) * 100);
+
+    // Update bar width
+    bar.style.width = pct + '%';
+
+    // Update numeric display (only on whole second change)
+    const secCeil = Math.ceil(remaining);
+    if (+num.textContent !== Math.max(0, secCeil)) {
+      num.textContent = Math.max(0, secCeil);
+    }
+
+    // Visual states
+    if (remaining <= 5) {
+      bar.className = 'timer-bar danger';
+      num.className = 'timer-number danger';
+      if (G.timerElapsed % 10 === 0) SFX.tick(); // tick every 1 second in danger zone
+    } else if (remaining <= 10) {
+      bar.className = 'timer-bar warn';
+      num.className = 'timer-number warn';
+    }
+
+    // Time's up
+    if (remaining <= 0) {
+      clearInterval(G.timerInterval);
+      if (!G.answered) handleTimeout();
+    }
+  }, 100);
+}
+
+/** Called when user submits their answer */
+function handleSubmit() {
+  if (G.answered) return;
+
+  const val = document.getElementById('answer-input').value.trim();
+  if (val === '') return;
+
+  G.answered = true;
+  clearInterval(G.timerInterval);
+
+  const inp     = document.getElementById('answer-input');
+  const fb      = document.getElementById('feedback-line');
+  const correct = parseInt(val, 10) === G.questions[G.questionIdx].answer;
+  const p       = activePlayer();
+
+  inp.disabled = true;
+
+  if (correct) {
+    inp.classList.add('state-ok');
+    fb.textContent = '✅ Correct! +10 points';
+    fb.className   = 'feedback-line ok';
+    p.score   += 10;
+    p.correct += 1;
+    document.getElementById('qp-score').textContent = p.score;
+    SFX.correct();
+  } else {
+    inp.classList.add('state-bad');
+    fb.textContent = `❌ Wrong! Answer was: ${G.questions[G.questionIdx].answer}`;
+    fb.className   = 'feedback-line bad';
+    p.missed += 1;
+    triggerShake('answer-input');
+    SFX.wrong();
+  }
+
+  setTimeout(advanceQuestion, 1100);
+}
+
+/** Called when the 30-second timer expires */
+function handleTimeout() {
+  const p  = activePlayer();
+  const fb = document.getElementById('feedback-line');
+  const inp = document.getElementById('answer-input');
+
+  p.missed += 1;
+  SFX.wrong();
+
+  inp.disabled   = true;
+  inp.classList.add('state-bad');
+  fb.textContent = `⏰ Time's Up! Answer was: ${G.questions[G.questionIdx].answer}`;
+  fb.className   = 'feedback-line bad';
+
+  setTimeout(advanceQuestion, 1100);
+}
+
+/** Moves to the next question or ends the round */
+function advanceQuestion() {
+  G.questionIdx++;
+
+  if (G.questionIdx >= TOTAL_Q) {
+    // Round finished
+    if (G.mode === 'multi' && G.mpRound === 1) {
+      // Switch to Player 2's turn
+      G.mpRound = 2;
+      showInterRound();
+    } else {
+      endGame();
+    }
+  } else {
+    loadQuestion();
+  }
+}
+
+/**
+ * Briefly shows an inter-round message before P2 begins
+ */
+function showInterRound() {
+  const fb = document.getElementById('feedback-line');
+  fb.textContent = `${G.p1.name} scored ${G.p1.score}! Now ${G.p2.name}'s turn…`;
+  fb.className   = 'feedback-line ok';
+  setTimeout(() => beginRound(2), 1800);
+}
+
+// Enter key for answer submission
+document.getElementById('answer-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleSubmit();
+});
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 12 — RESULTS & LEADERBOARD
+═══════════════════════════════════════════════════════════════════ */
+const LS_KEY = 'rfmath_pro_v2';
+
+/** Load leaderboard from localStorage */
+function loadLeaderboard() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; }
+  catch (e) { return []; }
+}
+
+/**
+ * Save a score entry to the top-5 leaderboard
+ * @param {{ name, avatar, score, diff }} entry
+ */
+function saveToLB(entry) {
+  const lb = loadLeaderboard();
+  lb.push(entry);
+  lb.sort((a, b) => b.score - a.score);
+  localStorage.setItem(LS_KEY, JSON.stringify(lb.slice(0, 5)));
+}
+
+/**
+ * Renders the leaderboard table
+ * @param {string}  tbodyId       - tbody element ID
+ * @param {Array}   lb            - leaderboard array
+ * @param {string}  currentName   - current player's name (for highlight)
+ * @param {number}  currentScore  - current score (for highlight)
+ */
+function renderLB(tbodyId, lb, currentName, currentScore) {
+  const tbody = document.getElementById(tbodyId);
+  tbody.innerHTML = '';
+
+  if (!lb.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="lb-empty">No scores yet. Be the first!</td></tr>';
+    return;
+  }
+
+  const rankClass = ['gold', 'sil', 'bron'];
+  const rankEmoji = ['🥇', '🥈', '🥉'];
+  let highlighted = false;
+
+  lb.forEach((e, i) => {
+    const tr = document.createElement('tr');
+
+    // Highlight this player's latest entry once
+    if (!highlighted && e.name === currentName && e.score === currentScore) {
+      tr.classList.add('active-row');
+      highlighted = true;
+    }
+
+    const rc = i < 3 ? rankClass[i] : '';
+    const rl = i < 3 ? rankEmoji[i] : `#${i + 1}`;
+
+    tr.innerHTML = `
+      <td><span class="lb-rank ${rc}">${rl}</span></td>
+      <td class="lb-avatar">${e.avatar || '🧑'}</td>
+      <td class="lb-name">${escapeHtml(e.name)}</td>
+      <td><span class="lb-diff-badge ${e.diff}">${e.diff}</span></td>
+      <td class="lb-score">${e.score}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/** Called when a full game is completed */
+function endGame() {
+  SFX.finish();
+
+  if (G.mode === 'single') {
+    saveToLB({ name: G.p1.name, avatar: G.p1.avatar, score: G.p1.score, diff: G.difficulty });
+    renderSPResult();
+    navTo('sc-result-sp');
+    if (G.p1.score >= 40) setTimeout(launchConfetti, 350);
+  } else {
+    // Save both players' scores
+    saveToLB({ name: G.p1.name, avatar: G.p1.avatar, score: G.p1.score, diff: G.difficulty });
+    saveToLB({ name: G.p2.name, avatar: G.p2.avatar, score: G.p2.score, diff: G.difficulty });
+    renderMPResult();
+    navTo('sc-result-mp');
+    const topScore = Math.max(G.p1.score, G.p2.score);
+    if (topScore >= 40) setTimeout(launchConfetti, 350);
+  }
+}
+
+/** Renders single-player result screen */
+function renderSPResult() {
+  const p = G.p1;
+  const s = p.score;
+  const msg = s >= 40 ? 'Math Champion! 🏆'
+            : s >= 20 ? 'Great Job! 👍'
+            :            'Keep Practicing! 💪';
+
+  document.getElementById('res-avatar-sp').textContent = p.avatar;
+  document.getElementById('res-name-sp').textContent   = p.name;
+  document.getElementById('res-msg-sp').textContent    = msg;
+  document.getElementById('ring-val-sp').textContent   = s;
+  document.getElementById('res-correct-sp').textContent = p.correct;
+  document.getElementById('res-missed-sp').textContent  = p.missed;
+
+  // Animate ring
+  animateRing('ring-sp', s, 50);
+
+  // Leaderboard
+  const lb   = loadLeaderboard();
+  const best = lb.length ? lb[0].score : null;
+  document.getElementById('res-best-sp').textContent  = best !== null ? best : '—';
+  document.getElementById('lb-best-sp').textContent   = best !== null ? `Best: ${best}` : 'Best: —';
+  renderLB('lb-body-sp', lb, p.name, p.score);
+}
+
+/** Renders multiplayer result screen */
+function renderMPResult() {
+  const p1 = G.p1, p2 = G.p2;
+  const tie    = p1.score === p2.score;
+  const winner = tie ? null : (p1.score > p2.score ? p1 : p2);
+
+  // Player cards
+  document.getElementById('mp-av-1').textContent  = p1.avatar;
+  document.getElementById('mp-name-1').textContent = p1.name;
+  document.getElementById('mp-pts-1').textContent  = p1.score;
+  document.getElementById('mp-av-2').textContent  = p2.avatar;
+  document.getElementById('mp-name-2').textContent = p2.name;
+  document.getElementById('mp-pts-2').textContent  = p2.score;
+
+  // Highlight winner
+  document.getElementById('mp-card-1').classList.toggle('winner', !tie && p1.score > p2.score);
+  document.getElementById('mp-card-2').classList.toggle('winner', !tie && p2.score > p1.score);
+
+  // Crown section
+  if (tie) {
+    document.getElementById('wb-av').textContent   = '🤝';
+    document.getElementById('wb-name').textContent = "It's a Tie!";
+  } else {
+    document.getElementById('wb-av').textContent   = winner.avatar;
+    document.getElementById('wb-name').textContent = `${winner.name} — ${winner.score} pts`;
+  }
+
+  // Leaderboard
+  const lb   = loadLeaderboard();
+  const best = lb.length ? lb[0].score : null;
+  document.getElementById('lb-best-mp').textContent = best !== null ? `Best: ${best}` : 'Best: —';
+  const topName  = winner ? winner.name  : '';
+  const topScore = winner ? winner.score : -1;
+  renderLB('lb-body-mp', lb, topName, topScore);
+}
+
+/**
+ * Animates the conic-gradient score ring from 0% → final percentage
+ * @param {string} ringId  - ring element ID
+ * @param {number} score   - player's final score
+ * @param {number} maxScore - maximum possible score
+ */
+function animateRing(ringId, score, maxScore) {
+  const target = (score / maxScore) * 100;
+  let current  = 0;
+  const ring   = document.getElementById(ringId);
+  const id     = setInterval(() => {
+    current = Math.min(current + 2, target);
+    ring.style.background = `conic-gradient(var(--teal) ${current}%, var(--glass-2) 0%)`;
+    if (current >= target) clearInterval(id);
+  }, 16);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 13 — CONFETTI
+═══════════════════════════════════════════════════════════════════ */
+function launchConfetti() {
+  const layer   = document.getElementById('confetti-layer');
+  const colors  = ['#00e5c3', '#ff4d6d', '#ffbe00', '#9b6dff', '#38cfff', '#ffffff', '#ff7c2a'];
+  layer.innerHTML = '';
+
+  for (let i = 0; i < 120; i++) {
+    const el  = document.createElement('div');
+    el.className = 'conf-piece';
+    const sz  = 5 + Math.random() * 10;
+    const col = colors[Math.floor(Math.random() * colors.length)];
+    const dur = 2 + Math.random() * 2.5;
+    const del = Math.random() * 2;
+
+    Object.assign(el.style, {
+      left:              Math.random() * 100 + 'vw',
+      top:               '-20px',
+      width:             sz + 'px',
+      height:            sz + 'px',
+      background:        col,
+      borderRadius:      Math.random() > 0.5 ? '50%' : '2px',
+      animationDuration: dur + 's',
+      animationDelay:    del + 's',
+    });
+
+    layer.appendChild(el);
+  }
+
+  // Auto-clean after animation completes
+  setTimeout(() => { layer.innerHTML = ''; }, 6000);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 14 — DOWNLOAD SCORE REPORT
+═══════════════════════════════════════════════════════════════════ */
+/**
+ * Generates and downloads a plain-text score report
+ * @param {'sp'|'mp'} type - single player or multiplayer
+ */
+function downloadReport(type) {
+  const now = new Date().toLocaleString();
+  const lb  = loadLeaderboard();
+  const lbText = lb.length
+    ? lb.map((e, i) =>
+        `  ${i + 1}. ${(e.avatar || '').padEnd(3)} ${e.name.padEnd(20)} ${e.diff.padEnd(8)} ${e.score} pts`
+      ).join('\n')
+    : '  (empty)';
+
+  let content;
+
+  if (type === 'sp') {
+    const p    = G.p1;
+    const perf = p.score >= 40 ? 'Math Champion 🏆'
+               : p.score >= 20 ? 'Great Job 👍'
+               :                  'Keep Practicing 💪';
+
+    content = `
+╔══════════════════════════════════════════════╗
+║      ⚡ RAPID FIRE MATH PRO — SCORE REPORT   ║
+╚══════════════════════════════════════════════╝
+
+  Date        :  ${now}
+  Player      :  ${p.avatar}  ${p.name}
+  Difficulty  :  ${G.difficulty.toUpperCase()}
+  Mode        :  Single Player
+  Timer       :  30 seconds per question
+
+  ────────────────────────────────────────────
+  Final Score  :  ${p.score} / 50
+  Correct      :  ${p.correct} / ${TOTAL_Q}
+  Missed       :  ${p.missed}  / ${TOTAL_Q}
+  Performance  :  ${perf}
+  ────────────────────────────────────────────
+
+  🏅 Leaderboard (Top 5):
+${lbText}
+
+════════════════════════════════════════════════
+  Keep practicing to beat your best score!
+════════════════════════════════════════════════
+`.trim();
+
+    triggerDownload(content, `RapidFireMath_${p.name.replace(/\s+/g, '_')}.txt`);
+
+  } else {
+    const p1  = G.p1, p2 = G.p2;
+    const tie = p1.score === p2.score;
+    const win = tie ? null : (p1.score > p2.score ? p1 : p2);
+
+    content = `
+╔══════════════════════════════════════════════╗
+║   ⚡ RAPID FIRE MATH PRO — BATTLE REPORT     ║
+╚══════════════════════════════════════════════╝
+
+  Date        :  ${now}
+  Difficulty  :  ${G.difficulty.toUpperCase()}
+  Mode        :  2-Player Battle
+  Timer       :  30 seconds per question
+
+  ────────────────────────────────────────────
+  ${p1.avatar}  ${p1.name.padEnd(20)}  Score: ${p1.score}/50  (${p1.correct} correct)
+  ${p2.avatar}  ${p2.name.padEnd(20)}  Score: ${p2.score}/50  (${p2.correct} correct)
+  ────────────────────────────────────────────
+  Result      :  ${tie ? "It's a Tie! 🤝" : `🏆 ${win.avatar} ${win.name} wins with ${win.score} pts!`}
+  ────────────────────────────────────────────
+
+  🏅 Leaderboard (Top 5):
+${lbText}
+
+════════════════════════════════════════════════
+`.trim();
+
+    triggerDownload(content, 'RapidFireMath_BattleReport.txt');
+  }
+}
+
+/**
+ * Creates a temporary download link and clicks it
+ * @param {string} content  - file content
+ * @param {string} filename - suggested filename
+ */
+function triggerDownload(content, filename) {
+  const a  = document.createElement('a');
+  a.href   = 'data:text/plain;charset=utf-8,' + encodeURIComponent(content);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   MODULE 15 — UTILITY HELPERS
+═══════════════════════════════════════════════════════════════════ */
+
+/** XSS-safe HTML escape */
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+/**
+ * Applies the shake CSS animation to an element
+ * @param {string} id - element ID
+ */
+function triggerShake(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('shake');
+  void el.offsetWidth; // reflow to allow re-trigger
+  el.classList.add('shake');
+  setTimeout(() => el.classList.remove('shake'), 500);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   INITIALISE
+═══════════════════════════════════════════════════════════════════ */
+initSetupScreens();
+</script>
+</body>
+</html>
